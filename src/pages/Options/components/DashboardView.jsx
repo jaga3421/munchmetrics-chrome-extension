@@ -13,7 +13,7 @@ import PlatformPanel from './PlatformPanel';
 import GlobalParallax from './GlobalParallax';
 import Footer from './Footer';
 import ShareModal from './ShareModal';
-import RateNudge from './RateNudge';
+import Wrapped from '../../Wrapped/Wrapped';
 import { fireConfetti } from './confetti';
 import logoUrl from '../../../assets/img/logo.svg';
 import {
@@ -91,6 +91,9 @@ const DashboardView = ({
   zomatoLoggedIn,
   swiggyLoggedIn,
   onReset,
+  isLocalPreview,
+  localJsonPreview,
+  onRefreshWrapped,
 }) => {
   const zomatoByYear = useMemo(
     () => (zomatoOrders?.length ? groupZomatoByYears(zomatoOrders) : {}),
@@ -267,6 +270,22 @@ const DashboardView = ({
           </div>
         </header>
 
+        <div className="relative z-20 -mt-1 mb-3 flex justify-center">
+          <Wrapped
+            zomatoOrders={zomatoOrders}
+            swiggyOrders={swiggyOrders}
+            loggedIn={{ z: zomatoLoggedIn, s: swiggyLoggedIn }}
+            isLocalPreview={isLocalPreview}
+            onRefresh={onRefreshWrapped}
+          />
+        </div>
+
+        {localJsonPreview && (
+          <div className="relative z-20 flex justify-center px-4 pb-2">
+            {localJsonPreview}
+          </div>
+        )}
+
         <main className="max-w-[1400px] mx-auto w-full px-6 sm:px-10 pb-28 flex-grow">
           <CombinedSummary
             year={currentYear}
@@ -355,7 +374,6 @@ const DashboardView = ({
         swiggyTotal={swiggyTotal}
       />
 
-      {revealed && <RateNudge />}
     </div>
   );
 };

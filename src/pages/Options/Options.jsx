@@ -4,9 +4,16 @@ import Welcome from './components/Welcome';
 import DashboardView from './components/DashboardView';
 import useZomatoScrapper from '../../hooks/useZomatoScrapper';
 import useSwiggyScrapper from '../../hooks/useSwiggyScrapper';
+import { readOrderExport } from '../../helpers/orderExport';
+import LocalJsonPreview from './components/LocalJsonPreview';
 
 const ZOMATO_CHECK = 'https://www.zomato.com/webroutes/user/orders';
 const SWIGGY_CHECK = 'https://www.swiggy.com/dapi/order/all?order_id=';
+const IS_LOCAL_PREVIEW =
+  process.env.NODE_ENV !== 'production' &&
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const HAS_LOCAL_JSON_PREVIEW = process.env.NODE_ENV !== 'production';
 
 async function checkZomatoLogin() {
   try {
@@ -52,8 +59,13 @@ const Options = () => {
 
   const [zomatoOrders, setZomatoOrders] = useState(null);
   const [swiggyOrders, setSwiggyOrders] = useState(null);
+  const [importError, setImportError] = useState(null);
 
   const recheck = useCallback(async () => {
+    if (IS_LOCAL_PREVIEW) {
+      setChecking(false);
+      return;
+    }
     setChecking(true);
     const [z, s] = await Promise.all([checkZomatoLogin(), checkSwiggyLogin()]);
     setZomatoLoggedIn(z.loggedIn);
@@ -62,11 +74,16 @@ const Options = () => {
   }, []);
 
   useEffect(() => {
+    if (IS_LOCAL_PREVIEW) {
+      setChecking(false);
+      return undefined;
+    }
     recheck();
     chrome.storage?.local.get(['zomato', 'swiggy'], (res) => {
       if (res.zomato) setZomatoOrders(res.zomato);
       if (res.swiggy) setSwiggyOrders(res.swiggy);
     });
+    return undefined;
   }, [recheck]);
 
   // Re-check login state whenever the tab becomes active again. Users typically
@@ -74,6 +91,7 @@ const Options = () => {
   // want their connection status to update without making them hit "Check
   // again" manually. Only fires when we're still on the welcome screen.
   useEffect(() => {
+    if (IS_LOCAL_PREVIEW) return undefined;
     const onVisibility = () => {
       if (document.visibilityState === 'visible' && step === 'welcome') {
         recheck();
@@ -105,6 +123,25 @@ const Options = () => {
   }, [yearSummarySwiggy]);
 
   const [fetchError, setFetchError] = useState(null);
+  const onImportOrdersFile = HAS_LOCAL_JSON_PREVIEW
+    ? async (file) => {
+        try {
+          const data = await readOrderExport(file);
+          setImportError(null);
+          setZomatoOrders(data.zomatoOrders);
+          setSwiggyOrders(data.swiggyOrders);
+          setZomatoLoggedIn(data.zomatoOrders.length > 0);
+          setSwiggyLoggedIn(data.swiggyOrders.length > 0);
+          setChecking(false);
+          setStep('dashboard');
+        } catch (error) {
+          setImportError(
+            error?.message || 'Could not read that local preview file.'
+          );
+        }
+      }
+    : null;
+
   const onSeeStory = async () => {
     setFetching(true);
     setFetchError(null);
@@ -135,9 +172,21 @@ const Options = () => {
     }
   };
 
+  const refreshWrappedProvider = async (key) => {
+    const isZomato = key === 'z';
+    const status = await (isZomato ? checkZomatoLogin() : checkSwiggyLogin());
+    (isZomato ? setZomatoLoggedIn : setSwiggyLoggedIn)(status.loggedIn);
+    if (!status.loggedIn) return false;
+    const orders = await (isZomato ? getZomatoYearSummary() : getYearSummarySwiggy());
+    if (orders.length) (isZomato ? setZomatoOrders : setSwiggyOrders)(orders);
+    return true;
+  };
+
   const resetAll = () => {
-    chrome.storage.local.clear();
-    chrome.storage.sync.clear();
+    if (!IS_LOCAL_PREVIEW && typeof chrome !== 'undefined') {
+      chrome.storage?.local?.remove(['zomato', 'swiggy', 'zomatePages']);
+      chrome.storage?.sync?.clear();
+    }
     setZomatoOrders(null);
     setSwiggyOrders(null);
     setStep('welcome');
@@ -152,6 +201,16 @@ const Options = () => {
         zomatoLoggedIn={zomatoLoggedIn}
         swiggyLoggedIn={swiggyLoggedIn}
         onReset={resetAll}
+        onRefreshWrapped={refreshWrappedProvider}
+        isLocalPreview={IS_LOCAL_PREVIEW}
+        localJsonPreview={
+          IS_LOCAL_PREVIEW ? (
+            <LocalJsonPreview
+              error={importError}
+              onImportFile={onImportOrdersFile}
+            />
+          ) : null
+        }
       />
     );
   }
@@ -166,6 +225,15 @@ const Options = () => {
       fetching={fetching || zomatoLoading || swiggyLoading}
       onRecheck={recheck}
       onSeeStory={onSeeStory}
+      hasOrderData={!!(zomatoOrders?.length || swiggyOrders?.length)}
+      localJsonPreview={
+        IS_LOCAL_PREVIEW ? (
+          <LocalJsonPreview
+            error={importError}
+            onImportFile={onImportOrdersFile}
+          />
+        ) : null
+      }
     />
   );
 };

@@ -29,6 +29,7 @@ src/
 │   │   │   ├── GlobalParallax.jsx   # Fixed full-viewport food-emoji parallax (30 emojis)
 │   │   │   ├── Footer.jsx           # Fixed bottom-0 footer with GitHub + Insta links
 │   │   │   ├── ShareModal.jsx       # Snapshot card + html2canvas PNG download
+│   │   │   ├── RateNudge.jsx        # Implemented but intentionally hidden for now
 │   │   │   └── confetti.js          # Tiny canvas-confetti util (2 origins, DPR-aware)
 │   │   └── pages/                   # Legacy router-based views (unused, kept for reference)
 │   ├── Popup/                 # Legacy, no longer wired to the toolbar
@@ -61,6 +62,7 @@ src/
    - `CombinedSummary` plays the storytelling reveal: banner fade -> typed `Your food spend in 2026...` eyebrow -> 5s count-up of the big number -> page-wide confetti -> split bar + legend fade in. When the count-up finishes it calls `onRevealDone`, which gates the rest of the dashboard via `AnimatePresence`.
    - Tabs + active `PlatformPanel` slide in. Only ONE `PlatformPanel` is mounted at a time, inside `AnimatePresence mode="popLayout"`, so the active-tab underline can spring + color-morph between Zomato (red) and Swiggy (orange) when the user switches.
    - `Footer` is `position: fixed; bottom: 0` with backdrop blur. `ShareModal` mounts at the root for portal-like overlay.
+   - `RateNudge` is intentionally not mounted for now, so the "Liking Munchmetrics?" prompt stays hidden until reactivated.
 
 ### Sticky panel header
 

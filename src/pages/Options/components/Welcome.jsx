@@ -227,6 +227,7 @@ const StatusBanner = ({
   fetching,
   onSeeStory,
   onRecheck,
+  hasOrderData,
 }) => {
   if (checking) {
     return (
@@ -238,13 +239,18 @@ const StatusBanner = ({
   }
 
   const noneLoggedIn = !zomatoLoggedIn && !swiggyLoggedIn;
+  const available = !noneLoggedIn || hasOrderData;
   const bothLoggedIn = zomatoLoggedIn && swiggyLoggedIn;
   const oneLoggedIn = !noneLoggedIn && !bothLoggedIn;
 
   let title;
   let body;
   let icon;
-  if (noneLoggedIn) {
+  if (noneLoggedIn && hasOrderData) {
+    icon = '🍽️';
+    title = 'Saved orders are ready.';
+    body = 'Continue with the orders on this device, or sign in to refresh them.';
+  } else if (noneLoggedIn) {
     icon = '🪑';
     title = "Table for one, but nobody's shown up";
     body =
@@ -283,12 +289,12 @@ const StatusBanner = ({
         </motion.button>
         <motion.button
           type="button"
-          whileHover={!noneLoggedIn && !fetching ? { y: -2 } : undefined}
-          whileTap={!noneLoggedIn && !fetching ? { scale: 0.96 } : undefined}
-          disabled={noneLoggedIn || fetching}
+          whileHover={available && !fetching ? { y: -2 } : undefined}
+          whileTap={available && !fetching ? { scale: 0.96 } : undefined}
+          disabled={!available || fetching}
           onClick={onSeeStory}
           className={`px-6 py-3 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition ${
-            noneLoggedIn || fetching
+            !available || fetching
               ? 'bg-cream-200 text-espresso-800/40 cursor-not-allowed'
               : 'bg-espresso-900 text-cream-50 hover:bg-espresso-800 shadow-pop'
           }`}
@@ -366,10 +372,17 @@ const Welcome = (props) => {
             fetching={props.fetching}
             zomatoLoggedIn={props.zomatoLoggedIn}
             swiggyLoggedIn={props.swiggyLoggedIn}
+            hasOrderData={props.hasOrderData}
             onRecheck={props.onRecheck}
             onSeeStory={props.onSeeStory}
           />
         </motion.div>
+
+        {props.localJsonPreview && (
+          <motion.div variants={fadeUp} className="mt-4">
+            {props.localJsonPreview}
+          </motion.div>
+        )}
 
         <motion.p
           variants={fadeUp}
