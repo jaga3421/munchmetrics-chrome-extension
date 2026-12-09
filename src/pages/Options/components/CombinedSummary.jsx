@@ -129,7 +129,7 @@ const CombinedSummary = ({
         {total > 0 && (
           <>
             <motion.div
-              className="mt-9 mx-auto max-w-2xl h-3 rounded-full bg-cream-50/10 overflow-hidden flex"
+              className="mt-9 mx-auto w-full max-w-2xl h-3 rounded-full bg-cream-50/10 overflow-hidden flex"
               initial={{ scaleX: 0, opacity: 0 }}
               animate={{
                 scaleX: phase === 'done' ? 1 : 0,
@@ -149,7 +149,7 @@ const CombinedSummary = ({
             </motion.div>
 
             <motion.div
-              className="mt-3 mx-auto max-w-2xl flex flex-wrap justify-between gap-y-1 text-sm"
+              className="mt-3 mx-auto w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-y-2 text-sm text-left"
               initial={{ opacity: 0, y: 8 }}
               animate={{
                 opacity: phase === 'done' ? 1 : 0,
@@ -157,13 +157,13 @@ const CombinedSummary = ({
               }}
               transition={{ duration: 0.5, delay: 0.1 }}
             >
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex min-w-0 items-center gap-2 text-left">
                 <span className="w-2.5 h-2.5 rounded-sm bg-zomato-500" />
                 <span className="text-cream-50/80">
                   Zomato {fmtINR(zomatoTotal)} · {zPct}%
                 </span>
               </span>
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex min-w-0 items-center gap-2 text-left">
                 <span className="w-2.5 h-2.5 rounded-sm bg-swiggy-500" />
                 <span className="text-cream-50/80">
                   Swiggy {fmtINR(swiggyTotal)} · {sPct}%

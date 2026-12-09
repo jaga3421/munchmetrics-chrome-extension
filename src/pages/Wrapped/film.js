@@ -1,4 +1,5 @@
 import { nameGraphemes, normalizeWrappedName } from './name';
+import { saveWrappedVideo } from './videoStore';
 
 let preparedAudioContext = null;
 let preparedAudioBuffer = null;
@@ -81,8 +82,8 @@ export function mountWrappedFilm(root, score, name, seconds, gesture, videoCallb
     if(width>max){const ratio=max/width;size*=ratio;c.font=weight+' '+size+'px '+face;if('letterSpacing' in c)c.letterSpacing=(options.track||0)*ratio+'px';width=c.measureText(value).width;}
     c.fillStyle=color;c.fillText(value,0,0,max);c.restore();return Math.min(width,max);
   }
-  const END_CTA='Visit www.munchmetrics.app for a Wrapped recap.';
-  function wrappedTitle(){return wrappedName?'munchmetrics.app × '+wrappedName:'munchmetrics.app';}
+  const END_CTA='Google "Munchmetrics" for your '+data.year+' food spend recap.';
+  function wrappedTitle(){return wrappedName?'Munchmetrics × '+wrappedName:'Munchmetrics';}
   function identityLines(c,value,width,size,weight){
     c.save();c.font=weight+' '+size+'px '+BODY;
     let lines=[''];
@@ -162,12 +163,15 @@ export function mountWrappedFilm(root, score, name, seconds, gesture, videoCallb
     const s=smoothVelocity(frame.p),centerY=mix(a.y,b.y,s),scale=mix(a.scale,b.scale,s);
     if(t<=INTRO_SECONDS)return {ex:0,ey:0,ez:600,fx:0,fy:0,fz:-1,rx:1,rz:0,downX:0,downY:1,downZ:0,
       distance:600,focal:600,centerY,scale,faceSide:1};
-    const drive=orbitDrive(t),age=t-INTRO_SECONDS,days=SCENES.find(sc=>sc.key==='days').start;
+    const drive=orbitDrive(t),age=t-INTRO_SECONDS,daysIndex=SCENES.findIndex(sc=>sc.key==='days'),days=SCENES[daysIndex].start;
+    const daysFrame=frameAt(t),fromDays=daysFrame.a===daysIndex,toDays=daysFrame.b===daysIndex;
+    const calendarFront=fromDays&&toDays?1:toDays?ease(daysFrame.p):fromDays?1-ease(daysFrame.p):0;
     const cal=smoothVelocity(clamp((t-days)/.5))*smoothVelocity(clamp((days+BEAT_SECONDS-t)/.5));
     const depth=1-Math.cos(drive.track);
-    const elevation=(4.2*smoothVelocity(clamp(age/.75))+1.1*depth+3.2*cal)*radians;
+    const orbitElevation=(4.2*smoothVelocity(clamp(age/.75))+1.1*depth+3.2*cal)*radians;
+    const elevation=mix(orbitElevation,2.2*radians,calendarFront);
     // Depth and elevation keep moving at the lateral extrema. There is no direction snap.
-    const distance=600-8*depth,az=drive.phase,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(elevation),se=Math.sin(elevation);
+    const distance=600-8*depth,az=mix(drive.phase,0,calendarFront),ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(elevation),se=Math.sin(elevation);
     return {ex:distance*sa*ce,ey:-distance*se,ez:distance*ca*ce,fx:-sa*ce,fy:se,fz:-ca*ce,rx:ca,rz:-sa,
       downX:sa*se,downY:ce,downZ:ca*se,distance,focal:600,centerY,scale,faceSide:1};
   }
@@ -320,12 +324,28 @@ const particleIllustrations=(()=>{
     function line(pts,w,id,z=0){q.strokeStyle=mat(id,z);q.lineWidth=w;q.lineCap='round';q.lineJoin='round';q.beginPath();q.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)q.lineTo(...pts[i]);q.stroke();}
     function hole(draw){q.save();q.globalCompositeOperation='destination-out';draw();q.restore();}
     if(name==='days'){
-      rect(42,36,173,122,4,-3,11);rect(38,31,171,122,2,0,11);rect(38,32,171,38,0,6,8);
-      [64,101,139,177].forEach(x=>{rect(x,17,12,36,3,12,5);});
-      for(let r=0;r<2;r++)for(let col=0;col<4;col++){
-        const x=53+col*39,y=82+r*34;
-        if(r===0&&col===2)rect(x,y,23,18,3,9,3);
-        else hole(()=>rect(x,y,23,18,0,0,3));
+      // A bound tabletop calendar with a clear month band, spiral rings, and a real 7 x 4 date grid.
+      rect(55,18,148,157,4,-4,12);
+      rect(51,14,148,157,2,0,12);
+      rect(54,17,142,150,0,5,9);
+      rect(54,17,142,35,4,10,8);
+      rect(57,46,136,2,3,11,1);
+      [72,108,144,180].forEach((x)=>{
+        oval(x,14,5.5,8.5,2,15);
+        rect(x-2,6,4,17,3,13,2);
+      });
+      for(let col=0;col<7;col++){
+        const x=65+col*17.1;
+        oval(x,59,2.1,2.1,3,12);
+        for(let row=0;row<4;row++){
+          const y=78+row*19.3,chosen=row===2&&col===4;
+          if(chosen){
+            rect(x-6.2,y-6.8,12.4,13.6,4,12,4);
+            oval(x,y,.9,.9,0,13);
+          }else{
+            rect(x-4.1,y-3.2,8.2,6.4,(row+col)%5===0?3:2,10,2);
+          }
+        }
       }
     }else if(name==='orders'){
       // One loop and two folded side panels give the bag its silhouette.
@@ -1042,7 +1062,7 @@ function drawParticles(c,from,to,progress,t,alpha=1){particleIllustrations.draw(
     c.translate(0,delta);
     text(c,'Eat happily.',180,225,23,PAPER,{align:'center',weight:550,track:-.5});
     text(c,'Spend responsibly.',180,256,23,PAPER,{align:'center',weight:550,track:-.5});
-    text(c,'Munchmetrics',180,306,37,'#ffb1aa',{face:WORDMARK,weight:750,align:'center',max:301,track:-1.25});
+    text(c,wrappedTitle(),180,306,37,'#ffb1aa',{face:WORDMARK,weight:750,align:'center',max:301,track:-1.25});
     const x=23,y=339,w=314,h=182;
     c.fillStyle='#48313c';c.shadowColor='#1f101d54';c.shadowBlur=8;c.shadowOffsetY=4;
     c.beginPath();c.moveTo(x,y+3);
@@ -1333,14 +1353,21 @@ function paintPoster(ctx, d) {
       recorder=new MediaRecorder(videoStream,{mimeType,videoBitsPerSecond:3_500_000,audioBitsPerSecond:128_000});
       recorder.ondataavailable=event=>{if(event.data?.size)recordedChunks.push(event.data);};
       recorder.onerror=()=>videoCallbacks.onVideoError?.('Video recording stopped unexpectedly. Reopen the recap to try again.');
-      recorder.onstop=()=>{
+      recorder.onstop=async()=>{
         if(disposed)return;
         const blob=new Blob(recordedChunks,{type:recorder.mimeType||mimeType});
         recordedChunks=[];
         if(!blob.size){videoCallbacks.onVideoError?.('The video could not be created. Reopen the recap to try again.');return;}
         const ext=(recorder.mimeType||mimeType).includes('mp4')?'mp4':'webm';
         const slug=(wrappedName||'recap').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'recap';
-        videoCallbacks.onVideoReady?.({url:URL.createObjectURL(blob),filename:'munchmetrics-'+data.year+'-wrapped-'+slug+'.'+ext});
+        const filename='munchmetrics-'+data.year+'-wrapped-'+slug+'.'+ext;
+        let stored=false;
+        try{
+          await saveWrappedVideo({blob,filename,year:data.year,name:wrappedName,mimeType:blob.type,providers:data.rows.map(row=>row.name)});
+          stored=true;
+        }catch(_){stored=false;}
+        if(disposed){recordingStream?.getTracks().forEach(track=>track.stop());recordingStream=null;captureTrack=null;return;}
+        videoCallbacks.onVideoReady?.({url:URL.createObjectURL(blob),filename,stored,year:data.year,name:wrappedName});
         recordingStream?.getTracks().forEach(track=>track.stop());recordingStream=null;captureTrack=null;
       };
       recorder.start(1000);

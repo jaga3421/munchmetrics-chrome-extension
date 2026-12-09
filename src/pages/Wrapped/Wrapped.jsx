@@ -9,6 +9,7 @@ import { ArrowRight, Film, RotateCcw, Share2, X } from 'lucide-react';
 import { buildWrappedScore } from '../../helpers/wrappedScore';
 import { mountWrappedFilm, primeWrappedSoundtrack } from './film';
 import { NAME_LIMIT, normalizeWrappedName } from './name';
+import { loadSavedWrappedVideo } from './videoStore';
 import './wrapped.css';
 
 const services = {
@@ -47,7 +48,7 @@ function saveName(value) {
   return Promise.resolve();
 }
 
-function FilmPlayer({ run }) {
+function FilmPlayer({ run, onSavedVideo }) {
   const root = useRef(null);
   const videoRef = useRef(null);
   const urlRef = useRef(null);
@@ -63,10 +64,11 @@ function FilmPlayer({ run }) {
         {
           onVideoProgress: (remaining) =>
             setRender({ phase: 'preparing', remaining }),
-          onVideoReady: ({ url, filename }) => {
+          onVideoReady: ({ url, filename, stored, year, name }) => {
             urlRef.current = url;
             if (videoRef.current) videoRef.current.src = url;
-            setRender({ phase: 'ready', remaining: 0, url, filename });
+            setRender({ phase: 'ready', remaining: 0, url, filename, stored });
+            if (stored) onSavedVideo?.({ year, filename, name });
           },
           onVideoError: (message) =>
             setRender({ phase: 'error', remaining: 0, message }),
@@ -168,7 +170,9 @@ function FilmPlayer({ run }) {
         </button>
         <p role="status" aria-live="polite">
           {render.phase === 'ready'
-            ? 'Video ready to download.'
+            ? render.stored
+              ? 'Video ready and saved on this device.'
+              : 'Video ready to download. Local saving was unavailable.'
             : render.phase === 'error'
             ? render.message
             : 'Generating the video while the recap plays.'}
@@ -184,6 +188,7 @@ export default function Wrapped({
   loggedIn,
   onRefresh,
   isLocalPreview,
+  autoOpen = false,
 }) {
   const [active, setActive] = useState(false);
   const [run, setRun] = useState(null);
@@ -196,6 +201,7 @@ export default function Wrapped({
   const [provider, setProvider] = useState('both');
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState('');
+  const [savedVideo, setSavedVideo] = useState(null);
   const dialog = useRef(null);
   const opener = useRef(null);
   const headerButton = useRef(null);
@@ -260,15 +266,30 @@ export default function Wrapped({
   }, []);
 
   useEffect(() => {
-    if (!nameLoaded || opened.current) return undefined;
-    const timer = window.setTimeout(() => {
-      if (opened.current) return;
-      opened.current = true;
-      opener.current = null;
-      setActive(true);
-    }, 4500);
-    return () => window.clearTimeout(timer);
-  }, [nameLoaded, savedName]);
+    if (!nameLoaded || !autoOpen || opened.current) return;
+    opened.current = true;
+    opener.current = null;
+    setActive(true);
+  }, [autoOpen, nameLoaded]);
+
+  useEffect(() => {
+    if (!nameLoaded) return undefined;
+    let current = true;
+    loadSavedWrappedVideo()
+      .then((record) => {
+        if (current && record?.year === score.year) {
+          setSavedVideo({
+            year: record.year,
+            filename: record.filename,
+            name: record.name,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [nameLoaded, score.year]);
 
   useEffect(() => {
     if (!active) return;
@@ -322,6 +343,25 @@ export default function Wrapped({
     setRun(null);
   }
 
+  async function downloadSavedVideo() {
+    try {
+      const record = await loadSavedWrappedVideo();
+      if (!record?.blob || record.year !== score.year) {
+        setSavedVideo(null);
+        setNotice('No saved recap video was found on this device.');
+        return;
+      }
+      const url = URL.createObjectURL(record.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = record.filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (_) {
+      setNotice('The saved recap video could not be opened.');
+    }
+  }
+
   async function refresh() {
     setRefreshing(true);
     setNotice('');
@@ -369,7 +409,10 @@ export default function Wrapped({
             <X size={18} />
           </button>
           {run ? (
-            <FilmPlayer run={run} />
+            <FilmPlayer
+              run={run}
+              onSavedVideo={(video) => setSavedVideo(video)}
+            />
           ) : (
             <form
               className="wrapped-setup"
@@ -439,6 +482,14 @@ export default function Wrapped({
                         Up to {NAME_LIMIT} characters
                       </small>
                     </>
+                  )}
+                  {savedVideo && (
+                    <div className="wrapped-local-video">
+                      <span>A recap video is saved on this device.</span>
+                      <button type="button" onClick={downloadSavedVideo}>
+                        Download saved video
+                      </button>
+                    </div>
                   )}
                   <button type="submit" className="wrapped-play" disabled={preparingAudio}>
                     {preparingAudio ? 'Preparing soundtrack...' : `Generate ${score.year} video`}{' '}

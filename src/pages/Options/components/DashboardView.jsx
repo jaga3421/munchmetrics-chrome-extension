@@ -134,6 +134,8 @@ const DashboardView = ({
   const [tab, setTab] = useState(defaultTab);
   const [revealed, setRevealed] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [confettiDone, setConfettiDone] = useState(false);
+  const [wrappedAutoOpen, setWrappedAutoOpen] = useState(false);
   // Lifted out of PlatformPanel so the choice persists across Zomato <-> Swiggy
   // tab switches (each tab switch remounts the panel under AnimatePresence).
   const [zomatoSelectedYear, setZomatoSelectedYear] = useState(currentYear);
@@ -213,13 +215,30 @@ const DashboardView = ({
     }
   }, [tab]);
 
+  const zomatoTotal = zomatoThisYear?.total_cost_spent || 0;
+  const swiggyTotal = swiggyThisYear?.total_cost_spent || 0;
+  const combinedTotal = zomatoTotal + swiggyTotal;
+  const combinedOrders =
+    (zomatoThisYear?.total_orders || 0) +
+    (swiggyThisYear?.total_orders || 0);
+
   const handleCelebrate = useCallback(() => {
     fireConfetti(confettiCanvasRef.current, {
       particles: 220,
       originY: 0.35,
+      onComplete: () => setConfettiDone(true),
     });
   }, []);
-  const handleRevealDone = useCallback(() => setRevealed(true), []);
+  const handleRevealDone = useCallback(() => {
+    setRevealed(true);
+    if (!combinedTotal) setConfettiDone(true);
+  }, [combinedTotal]);
+
+  useEffect(() => {
+    if (!revealed || !confettiDone) return undefined;
+    const timer = window.setTimeout(() => setWrappedAutoOpen(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [revealed, confettiDone]);
 
   const switchTab = useCallback(
     (next) => (e) => {
@@ -230,13 +249,6 @@ const DashboardView = ({
     },
     [tab]
   );
-
-  const zomatoTotal = zomatoThisYear?.total_cost_spent || 0;
-  const swiggyTotal = swiggyThisYear?.total_cost_spent || 0;
-  const combinedTotal = zomatoTotal + swiggyTotal;
-  const combinedOrders =
-    (zomatoThisYear?.total_orders || 0) +
-    (swiggyThisYear?.total_orders || 0);
 
   return (
     <div className="relative min-h-screen bg-cream-100 text-espresso-900 flex flex-col">
@@ -277,6 +289,7 @@ const DashboardView = ({
             loggedIn={{ z: zomatoLoggedIn, s: swiggyLoggedIn }}
             isLocalPreview={isLocalPreview}
             onRefresh={onRefreshWrapped}
+            autoOpen={wrappedAutoOpen}
           />
         </div>
 

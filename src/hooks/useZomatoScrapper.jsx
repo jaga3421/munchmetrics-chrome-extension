@@ -10,7 +10,8 @@ const useZomatoScrapper = () => {
   const fetchData = async (pageNumber, track) => {
     try {
       const response = await fetch(
-        `https://www.zomato.com/webroutes/user/orders?page=${pageNumber}`
+        `https://www.zomato.com/webroutes/user/orders?page=${pageNumber}`,
+        { credentials: 'include' }
       );
       const data = await response.json();
 

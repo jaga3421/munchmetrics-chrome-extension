@@ -3,8 +3,14 @@
 
 const COLORS = ['#E23744', '#FC8019', '#FFD23F', '#06A77D', '#FFFBF3'];
 
-export function fireConfetti(canvas, { particles = 220, originY = 0.35 } = {}) {
-  if (!canvas) return;
+export function fireConfetti(
+  canvas,
+  { particles = 220, originY = 0.35, onComplete } = {}
+) {
+  if (!canvas) {
+    onComplete?.();
+    return;
+  }
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const W = canvas.offsetWidth;
@@ -66,7 +72,10 @@ export function fireConfetti(canvas, { particles = 220, originY = 0.35 } = {}) {
     });
     frame++;
     if (frame < maxFrames) requestAnimationFrame(tick);
-    else ctx.clearRect(0, 0, W, H);
+    else {
+      ctx.clearRect(0, 0, W, H);
+      onComplete?.();
+    }
   }
   tick();
 }

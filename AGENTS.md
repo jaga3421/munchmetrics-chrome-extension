@@ -4,7 +4,7 @@ Context for any agent (human or AI) working on the Munchmetrics Chrome extension
 
 ## What this is
 
-Munchmetrics is a Chrome extension that turns your Zomato + Swiggy order history into a year-in-review style dashboard. Everything runs locally in the browser - we hit Zomato and Swiggy's own APIs with the user's existing session cookies, crunch the numbers client-side, and render charts. No server, no telemetry, no data leaves the user's machine.
+Munchmetrics is a Chrome extension that turns your Zomato + Swiggy order history into a year-in-review style dashboard. It fetches order data from the providers with the user's existing session cookies, crunches the numbers client-side, and renders charts. Order history and generated recap videos stay in browser storage. The extension has no Munchmetrics server or telemetry.
 
 Clicking the toolbar icon opens `options.html` in a new tab. That single page hosts both the **Welcome / login** flow and the **Dashboard**. The popup is no longer used.
 
@@ -86,7 +86,7 @@ The tabs row, Zomato year picker, and metrics row (You-Spent card + 4 Lucide-ico
 
 ## External APIs we depend on
 
-These are **unofficial** endpoints. They use the user's existing session cookie - the browser sends it automatically because the fetch goes to the same origin the user is already logged in to. No host_permissions needed in the manifest because we go through the user's authenticated browser session.
+These are **unofficial** endpoints. The options page calls them cross-origin with `credentials: 'include'` so the browser sends the user's existing session cookies. The manifest declares only the two provider origins in `host_permissions`; there is no content script access to provider pages.
 
 ### Zomato
 
@@ -107,6 +107,7 @@ These are **unofficial** endpoints. They use the user's existing session cookie 
 - `chrome.tabs.create` - open the options page in a new tab
 - `chrome.storage.local` - persisting fetched orders + page counts
 - `chrome.runtime.getURL` - building the options page URL
+- Manifest `host_permissions` are limited to the Zomato and Swiggy HTTPS origins for authenticated API requests from the extension page.
 
 ## Stack
 

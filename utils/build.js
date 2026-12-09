@@ -23,6 +23,9 @@ config.output = {
 config.plugins = (config.plugins || []).concat(
   new ZipPlugin({
     filename: `${packageInfo.name}-${packageInfo.version}.zip`,
+    include: [
+      /^(manifest\.json|options\.html|options\.bundle\.js|background\.bundle\.js|icon-(34|128)\.png|[a-f0-9]{20}\.(svg|mp3))$/,
+    ],
   })
 );
 

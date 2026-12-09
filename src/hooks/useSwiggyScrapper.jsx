@@ -14,7 +14,8 @@ const useSwiggyScrapper = () => {
     try {
       setLoading(true);
       const response = await fetch(
-        `${URL}${orderNumber}`
+        `${URL}${orderNumber}`,
+        { credentials: 'include' }
       );
       const { data } = await response.json();
   

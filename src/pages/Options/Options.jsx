@@ -17,7 +17,7 @@ const HAS_LOCAL_JSON_PREVIEW = process.env.NODE_ENV !== 'production';
 
 async function checkZomatoLogin() {
   try {
-    const res = await fetch(ZOMATO_CHECK);
+    const res = await fetch(ZOMATO_CHECK, { credentials: 'include' });
     const data = await res.json();
     const pages = data?.sections?.SECTION_USER_ORDER_HISTORY?.totalPages;
     if (pages) {
@@ -30,7 +30,7 @@ async function checkZomatoLogin() {
 
 async function checkSwiggyLogin() {
   try {
-    const res = await fetch(SWIGGY_CHECK);
+    const res = await fetch(SWIGGY_CHECK, { credentials: 'include' });
     const data = await res.json();
     return { loggedIn: data?.statusCode === 0 };
   } catch (_) {

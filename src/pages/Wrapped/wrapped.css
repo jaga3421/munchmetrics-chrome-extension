@@ -402,3 +402,32 @@
   padding: 5px 8px;
   font: inherit;
 }
+.wrapped-local-video {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #a68289;
+  border-radius: 9px;
+  background: #442f38;
+  color: #f3d9d3;
+  font-size: 0.9rem;
+}
+.wrapped-local-video button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #ffe5df;
+  color: #30212a;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .wrapped-local-video {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
